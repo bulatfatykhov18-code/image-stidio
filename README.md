@@ -4,7 +4,7 @@
 Работает мгновенно, без рекламы и регистрации.
 
 🔗 **Открыть сайт:**
-
+https://bulatfatykhov18-code.github.io/image-stidio/
 
 ---
 
