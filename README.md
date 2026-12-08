@@ -4,7 +4,7 @@
 Работает мгновенно, без рекламы и регистрации.
 
 🔗 **Открыть сайт:**
-[bulatfatykhov18-code.github.io/Image-studio](https://github.io)
+
 
 ---
 
