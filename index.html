@@ -1,0 +1,1596 @@
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Image Studio — конвертер изображений</title>
+    <style>
+        /* ============ БАЗОВЫЕ ПЕРЕМЕННЫЕ ============ */
+        :root {
+            --bg: #0f1220;
+            --bg2: #171a2e;
+            --card: #1e2238;
+            --card2: #262b47;
+            --line: #31365a;
+            --text: #eef1ff;
+            --muted: #9aa3c7;
+            --accent: #6c5ce7;
+            --accent2: #8f7bff;
+            --accent-text: #ffffff;
+            --green: #2ecc71;
+            --red: #ff6b6b;
+            --orange: #ff8a3d;
+            --orange2: #ff6a00;
+            --radius: 16px;
+            --shadow: 0 10px 30px rgba(0, 0, 0, .35);
+            --header-h: 64px;
+            --drop-bg: rgba(38, 43, 71, .6);
+            --drop-bg2: rgba(30, 34, 56, .6);
+            --drop-hover: rgba(60, 66, 110, .7);
+            --drop-hover2: rgba(38, 43, 71, .7);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0
+        }
+
+        html,
+        body {
+            height: 100%
+        }
+
+        body {
+            font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            padding-top: var(--header-h);
+            overflow-x: hidden;
+            transition: background .3s ease, color .3s ease;
+        }
+
+        /* ============ ШАПКА ============ */
+        .header {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: var(--header-h);
+            background: color-mix(in srgb, var(--bg) 88%, transparent);
+            backdrop-filter: blur(14px);
+            border-bottom: 1px solid var(--line);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 20px;
+            z-index: 50;
+            transition: background .3s ease, border-color .3s ease;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            min-width: 0
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: 800;
+            font-size: 18px;
+            letter-spacing: .3px;
+            white-space: nowrap;
+            color: var(--text);
+        }
+
+        .logo .dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--accent), var(--orange));
+            box-shadow: 0 0 10px var(--accent2);
+        }
+
+        .badge-local {
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: .4px;
+            padding: 4px 8px;
+            border-radius: 20px;
+            background: color-mix(in srgb, var(--green) 18%, transparent);
+            color: var(--green);
+            border: 1px solid color-mix(in srgb, var(--green) 45%, transparent);
+            white-space: nowrap;
+        }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px
+        }
+
+        .btn {
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            padding: 10px 16px;
+            transition: .15s ease;
+            color: var(--accent-text);
+            background: var(--accent);
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            white-space: nowrap;
+        }
+
+        .btn:hover {
+            filter: brightness(1.12);
+            transform: translateY(-1px)
+        }
+
+        .btn:active {
+            transform: translateY(0)
+        }
+
+        .btn-accent {
+            background: linear-gradient(135deg, var(--accent), var(--accent2));
+            color: var(--accent-text);
+        }
+
+        .btn-orange {
+            background: linear-gradient(135deg, var(--orange), var(--orange2));
+            color: #fff;
+            box-shadow: 0 4px 14px color-mix(in srgb, var(--orange2) 40%, transparent);
+        }
+
+        .btn-ghost {
+            background: color-mix(in srgb, var(--accent) 10%, var(--card));
+            border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--line));
+            color: var(--text);
+        }
+
+        .btn-ghost:hover {
+            background: color-mix(in srgb, var(--accent) 20%, var(--card));
+            border-color: var(--accent);
+        }
+
+        .btn-big {
+            width: 100%;
+            padding: 16px;
+            font-size: 16px;
+            border-radius: 14px
+        }
+
+        .btn:disabled {
+            opacity: .5;
+            cursor: not-allowed;
+            filter: none;
+            transform: none
+        }
+
+        /* ============ КОНТЕЙНЕР ============ */
+        .app {
+            width: 100%;
+            max-width: 760px;
+            margin: 0 auto;
+            padding: 24px 16px 40px;
+        }
+
+        .screen {
+            width: 100%
+        }
+
+        .hidden {
+            display: none !important
+        }
+
+        /* ============ ЭКРАН 1 ============ */
+        #screen1 {
+            min-height: calc(100vh - var(--header-h) - 64px);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 18px;
+        }
+
+        .dropzone {
+            width: 100%;
+            max-width: 640px;
+            border: 2px dashed color-mix(in srgb, var(--accent) 50%, var(--line));
+            border-radius: 24px;
+            background: linear-gradient(180deg, var(--drop-bg), var(--drop-bg2));
+            padding: 56px 28px;
+            text-align: center;
+            cursor: pointer;
+            transition: .2s ease;
+            user-select: none;
+        }
+
+        .dropzone:hover,
+        .dropzone.drag {
+            border-color: var(--accent);
+            background: linear-gradient(180deg, var(--drop-hover), var(--drop-hover2));
+            transform: translateY(-2px);
+        }
+
+        .dropzone .icon {
+            font-size: 54px;
+            line-height: 1;
+            margin-bottom: 14px
+        }
+
+        .dropzone h1 {
+            font-size: 22px;
+            margin-bottom: 8px;
+            color: var(--text)
+        }
+
+        .dropzone p {
+            color: var(--muted);
+            font-size: 14px;
+            line-height: 1.5;
+            font-weight: 500
+        }
+
+        .dropzone .hint {
+            margin-top: 14px;
+            font-size: 12px;
+            color: var(--muted);
+            font-weight: 500
+        }
+
+        /* ============ ЭКРАН 2 ============ */
+        #screen2 {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            padding-top: 8px
+        }
+
+        .file-card {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            background: var(--card);
+            border: 1px solid var(--line);
+            border-radius: var(--radius);
+            padding: 14px;
+            box-shadow: var(--shadow);
+            transition: background .3s, border-color .3s;
+        }
+
+        .thumb-wrap {
+            position: relative;
+            width: 64px;
+            height: 64px;
+            flex: 0 0 64px;
+            border-radius: 12px;
+            overflow: hidden;
+            background: var(--card2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .thumb-wrap img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block
+        }
+
+        .thumb-badge {
+            position: absolute;
+            bottom: 2px;
+            right: 2px;
+            font-size: 9px;
+            font-weight: 700;
+            padding: 2px 4px;
+            border-radius: 5px;
+            background: color-mix(in srgb, var(--accent) 90%, black);
+            color: var(--accent-text);
+            letter-spacing: .5px;
+        }
+
+        .file-meta {
+            flex: 1;
+            min-width: 0
+        }
+
+        .file-name {
+            font-weight: 600;
+            font-size: 15px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            color: var(--text);
+        }
+
+        .file-sub {
+            color: var(--muted);
+            font-size: 12.5px;
+            margin-top: 3px;
+            line-height: 1.4;
+            font-weight: 500
+        }
+
+        .file-actions {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            justify-content: flex-end
+        }
+
+        .file-actions .btn {
+            padding: 9px 12px;
+            font-size: 13px;
+            white-space: nowrap
+        }
+
+        .panel {
+            background: var(--card);
+            border: 1px solid var(--line);
+            border-radius: var(--radius);
+            padding: 16px;
+            box-shadow: var(--shadow);
+            transition: background .3s, border-color .3s;
+        }
+
+        .row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap
+        }
+
+        .row+.row {
+            margin-top: 14px
+        }
+
+        .label {
+            font-size: 13px;
+            color: var(--muted);
+            min-width: 130px;
+            font-weight: 500
+        }
+
+        .select {
+            flex: 1;
+            min-width: 160px;
+            background: color-mix(in srgb, var(--accent) 8%, var(--card2));
+            color: var(--text);
+            border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--line));
+            border-radius: 10px;
+            padding: 11px 12px;
+            font-size: 14px;
+            cursor: pointer;
+            outline: none;
+            font-weight: 500;
+            transition: background .3s, border-color .3s;
+        }
+
+        .select:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent);
+        }
+
+        .range {
+            flex: 1;
+            min-width: 160px;
+            accent-color: var(--accent)
+        }
+
+        .range-val {
+            font-size: 13px;
+            font-weight: 700;
+            min-width: 48px;
+            text-align: right;
+            color: var(--text)
+        }
+
+        .divider {
+            height: 1px;
+            background: var(--line);
+            margin: 14px 0
+        }
+
+        .summary {
+            font-size: 14px;
+            line-height: 1.55;
+            color: var(--text)
+        }
+
+        .summary b {
+            color: var(--accent)
+        }
+
+        .summary .ok {
+            color: var(--green);
+            font-weight: 700
+        }
+
+        .adv {
+            display: none;
+            margin-top: 14px
+        }
+
+        .adv.open {
+            display: block
+        }
+
+        .adv-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px
+        }
+
+        .field {
+            display: flex;
+            flex-direction: column;
+            gap: 6px
+        }
+
+        .field label {
+            font-size: 12.5px;
+            color: var(--muted);
+            font-weight: 500
+        }
+
+        .input {
+            background: color-mix(in srgb, var(--accent) 8%, var(--card2));
+            color: var(--text);
+            border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--line));
+            border-radius: 10px;
+            padding: 10px 12px;
+            font-size: 14px;
+            outline: none;
+            width: 100%;
+            transition: background .3s, border-color .3s;
+        }
+
+        .input:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent);
+        }
+
+        .chk {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 13px;
+            color: var(--muted);
+            cursor: pointer;
+            font-weight: 500
+        }
+
+        .chk input {
+            accent-color: var(--accent);
+            width: 16px;
+            height: 16px
+        }
+
+        .toolbtns {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap
+        }
+
+        .toolbtns .btn {
+            padding: 8px 10px;
+            font-size: 12.5px
+        }
+
+        /* ============ МОДАЛКИ ОБЩИЕ ============ */
+        .modal {
+            position: fixed;
+            inset: 0;
+            background: rgba(8, 10, 20, .8);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            z-index: 100;
+            backdrop-filter: blur(4px);
+        }
+
+        .modal-box {
+            background: var(--card);
+            border: 1px solid var(--line);
+            border-radius: 18px;
+            padding: 16px;
+            max-width: min(920px, 96vw);
+            max-height: 92vh;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            box-shadow: var(--shadow);
+            width: 100%;
+            color: var(--text);
+            transition: background .3s, border-color .3s;
+        }
+
+        .modal-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px
+        }
+
+        .modal-head h3 {
+            font-size: 16px;
+            color: var(--text)
+        }
+
+        .modal-body {
+            overflow: auto;
+            display: flex;
+            gap: 14px;
+            flex-wrap: wrap;
+            justify-content: center
+        }
+
+        .modal-pane {
+            flex: 1;
+            min-width: 220px;
+            text-align: center
+        }
+
+        .modal-pane .cap {
+            font-size: 12px;
+            color: var(--muted);
+            margin-bottom: 6px;
+            font-weight: 500
+        }
+
+        .modal-pane img {
+            max-width: 100%;
+            max-height: 60vh;
+            border-radius: 12px;
+            background: var(--card2);
+            display: block;
+            margin: 0 auto;
+            object-fit: contain;
+        }
+
+        /* ============ МОДАЛКА ТЕМ ============ */
+        .theme-modal-box {
+            max-width: min(640px, 96vw)
+        }
+
+        .theme-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 10px;
+        }
+
+        .theme-card {
+            cursor: pointer;
+            border-radius: 12px;
+            overflow: hidden;
+            border: 2px solid transparent;
+            transition: .15s ease;
+            background: var(--card2);
+            position: relative;
+            padding: 0;
+        }
+
+        .theme-card:hover {
+            transform: translateY(-2px);
+            border-color: var(--accent)
+        }
+
+        .theme-card.active {
+            border-color: var(--orange);
+            box-shadow: 0 0 0 2px color-mix(in srgb, var(--orange) 35%, transparent)
+        }
+
+        .theme-preview {
+            height: 52px;
+            display: block;
+            width: 100%;
+            position: relative;
+        }
+
+        .theme-preview .tp-bar {
+            height: 12px;
+            width: 100%;
+            display: block
+        }
+
+        .theme-preview .tp-body {
+            height: 40px;
+            width: 100%;
+            display: block
+        }
+
+        .theme-name {
+            font-size: 10.5px;
+            font-weight: 700;
+            padding: 6px 4px;
+            text-align: center;
+            line-height: 1.2;
+            color: var(--text);
+            background: var(--card);
+            transition: background .3s;
+            min-height: 38px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .theme-card.active .theme-name {
+            color: var(--orange)
+        }
+
+        /* ============ МОДАЛКА ИНСТРУКЦИИ ============ */
+        .help-modal-box {
+            max-width: min(720px, 96vw)
+        }
+
+        .help-body {
+            overflow: auto;
+            font-size: 14px;
+            line-height: 1.6;
+            padding-right: 6px;
+            color: var(--text)
+        }
+
+        .help-body h4 {
+            margin: 16px 0 8px;
+            font-size: 15px;
+            color: var(--accent);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: 700;
+        }
+
+        .help-body h4:first-child {
+            margin-top: 0
+        }
+
+        .help-body p {
+            color: var(--muted);
+            margin-bottom: 8px;
+            font-weight: 500
+        }
+
+        .help-body ul {
+            padding-left: 20px;
+            color: var(--muted);
+            margin-bottom: 10px;
+            font-weight: 500
+        }
+
+        .help-body li {
+            margin-bottom: 5px
+        }
+
+        .help-body kbd {
+            background: color-mix(in srgb, var(--accent) 15%, var(--card2));
+            border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--line));
+            border-radius: 6px;
+            padding: 1px 7px;
+            font-size: 12px;
+            font-family: inherit;
+            color: var(--text);
+            font-weight: 700;
+        }
+
+        .help-body .fmt-table {
+            display: grid;
+            grid-template-columns: 110px 1fr;
+            gap: 6px 12px;
+            font-size: 13px;
+            margin-top: 6px;
+        }
+
+        .help-body .fmt-table .fmt {
+            font-weight: 700;
+            color: var(--text)
+        }
+
+        .help-body .fmt-table .desc {
+            color: var(--muted);
+            font-weight: 500
+        }
+
+        .help-tip {
+            background: color-mix(in srgb, var(--accent) 14%, transparent);
+            border-left: 3px solid var(--accent);
+            border-radius: 8px;
+            padding: 10px 12px;
+            margin: 10px 0;
+            color: var(--muted);
+            font-size: 13px;
+            font-weight: 500;
+        }
+
+        /* ============ ТОСТ ============ */
+        .toast {
+            position: fixed;
+            left: 50%;
+            bottom: 28px;
+            transform: translateX(-50%) translateY(20px);
+            background: color-mix(in srgb, var(--green) 25%, var(--card));
+            color: var(--text);
+            border: 1px solid var(--green);
+            padding: 12px 18px;
+            border-radius: 12px;
+            font-size: 14px;
+            font-weight: 700;
+            box-shadow: var(--shadow);
+            opacity: 0;
+            pointer-events: none;
+            transition: .25s ease;
+            z-index: 200;
+        }
+
+        .toast.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0)
+        }
+
+        @media (max-width:680px) {
+            .theme-grid {
+                grid-template-columns: repeat(3, 1fr)
+            }
+
+            .brand .logo {
+                font-size: 16px
+            }
+
+            .badge-local {
+                display: none
+            }
+        }
+
+        @media (max-width:560px) {
+            .file-card {
+                flex-wrap: wrap
+            }
+
+            .file-actions {
+                width: 100%;
+                justify-content: flex-start
+            }
+
+            .adv-grid {
+                grid-template-columns: 1fr
+            }
+
+            .label {
+                min-width: 100%
+            }
+
+            .header {
+                padding: 0 12px
+            }
+
+            .logo {
+                font-size: 15px
+            }
+
+            .btn {
+                padding: 9px 12px;
+                font-size: 13px
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- ============ ШАПКА ============ -->
+    <header class="header">
+        <div class="brand">
+            <div class="logo"><span class="dot"></span>Image Studio</div>
+            <span class="badge-local">100% локально</span>
+        </div>
+        <div class="header-actions">
+            <button class="btn btn-ghost" id="themeBtn">🎨 Тема</button>
+            <button class="btn btn-orange" id="helpBtn">📖 Инструкция</button>
+        </div>
+    </header>
+
+    <!-- ============ ПРИЛОЖЕНИЕ ============ -->
+    <div class="app">
+
+        <!-- ЭКРАН 1 -->
+        <section id="screen1" class="screen">
+            <div class="dropzone" id="dropzone">
+                <div class="icon">🖼️</div>
+                <h1>Перетащите изображение сюда</h1>
+                <p>или нажмите, чтобы выбрать файл</p>
+                <div class="hint">Поддерживается вставка из буфера обмена (Ctrl+V)</div>
+            </div>
+            <button class="btn btn-accent" id="pickBtn">📂 Загрузить из файлов</button>
+            <input type="file" id="fileInput" accept="image/*" hidden>
+        </section>
+
+        <!-- ЭКРАН 2 -->
+        <section id="screen2" class="screen hidden">
+            <div class="file-card">
+                <div class="thumb-wrap">
+                    <img id="thumbImg" alt="preview">
+                    <span class="thumb-badge" id="thumbBadge">IMG</span>
+                </div>
+                <div class="file-meta">
+                    <div class="file-name" id="fileName">—</div>
+                    <div class="file-sub" id="fileSub">—</div>
+                </div>
+                <div class="file-actions">
+                    <button class="btn btn-ghost" id="viewBtn">👁 Открыть фото</button>
+                    <button class="btn btn-ghost" id="replaceBtn">🔄 Заменить файл</button>
+                </div>
+            </div>
+
+            <div class="panel">
+                <div class="row">
+                    <span class="label">Конвертировать в:</span>
+                    <select class="select" id="formatSelect">
+                        <option value="webp">WebP</option>
+                        <option value="jpeg">JPEG</option>
+                        <option value="png">PNG</option>
+                        <option value="bmp">BMP</option>
+                    </select>
+                </div>
+
+                <div class="row">
+                    <span class="label">Качество сжатия:</span>
+                    <input type="range" class="range" id="qualityRange" min="10" max="100" value="85">
+                    <span class="range-val" id="qualityVal">85%</span>
+                </div>
+
+                <div class="row">
+                    <button class="btn btn-ghost" id="advToggle">⚙ Доп. настройки (размер, поворот, фильтры)</button>
+                </div>
+
+                <div class="adv" id="advPanel">
+                    <div class="adv-grid">
+                        <div class="field">
+                            <label>Ширина (px)</label>
+                            <input type="number" class="input" id="widthInput" min="1" placeholder="авто">
+                        </div>
+                        <div class="field">
+                            <label>Высота (px)</label>
+                            <input type="number" class="input" id="heightInput" min="1" placeholder="авто">
+                        </div>
+                    </div>
+                    <div class="row" style="margin-top:12px">
+                        <label class="chk"><input type="checkbox" id="lockRatio" checked> 🔒 Сохранять пропорции</label>
+                    </div>
+                    <div class="divider"></div>
+                    <div class="toolbtns">
+                        <button class="btn btn-ghost" data-rot="-90">↺ Повернуть влево</button>
+                        <button class="btn btn-ghost" data-rot="90">↻ Повернуть вправо</button>
+                        <button class="btn btn-ghost" id="flipH">↔ Отразить</button>
+                        <button class="btn btn-ghost" id="flipV">↕ Отразить</button>
+                        <button class="btn btn-ghost" id="filterGray">◐ Ч/Б</button>
+                        <button class="btn btn-ghost" id="filterReset">✕ Сброс</button>
+                    </div>
+                </div>
+
+                <div class="divider"></div>
+
+                <div class="summary" id="summary">Итоговый файл: —</div>
+                <div style="margin-top:12px">
+                    <button class="btn btn-accent btn-big" id="downloadBtn">⬇ Скачать готовый файл</button>
+                </div>
+            </div>
+        </section>
+
+    </div>
+
+    <!-- ============ МОДАЛКА ПРОСМОТРА ============ -->
+    <div class="modal hidden" id="modal">
+        <div class="modal-box">
+            <div class="modal-head">
+                <h3>Просмотр изображения</h3>
+                <button class="btn btn-ghost" id="modalClose">Закрыть</button>
+            </div>
+            <div class="modal-body">
+                <div class="modal-pane">
+                    <div class="cap">До</div>
+                    <img id="modalBefore" alt="До">
+                </div>
+                <div class="modal-pane">
+                    <div class="cap">После (предпросмотр)</div>
+                    <img id="modalAfter" alt="После">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============ МОДАЛКА ТЕМ ============ -->
+    <div class="modal hidden" id="themeModal">
+        <div class="modal-box theme-modal-box">
+            <div class="modal-head">
+                <h3>🎨 Выберите тему</h3>
+                <button class="btn btn-ghost" id="themeClose">Закрыть</button>
+            </div>
+            <div class="theme-grid" id="themeGrid"></div>
+        </div>
+    </div>
+
+    <!-- ============ МОДАЛКА ИНСТРУКЦИИ ============ -->
+    <div class="modal hidden" id="helpModal">
+        <div class="modal-box help-modal-box">
+            <div class="modal-head">
+                <h3>📖 Инструкция</h3>
+                <button class="btn btn-ghost" id="helpClose">Закрыть</button>
+            </div>
+            <div class="help-body">
+                <h4>🚀 Как начать</h4>
+                <p>Перетащите изображение в зону загрузки, нажмите «Загрузить из файлов» или вставьте картинку из буфера
+                    обмена сочетанием <kbd>Ctrl</kbd> + <kbd>V</kbd>. После этого Экран 1 мгновенно сменится на Экран 2
+                    с настройками — без прокрутки.</p>
+
+                <h4>🖼 Карточка файла</h4>
+                <ul>
+                    <li>Показывает миниатюру, имя, формат, разрешение и вес исходного файла.</li>
+                    <li>Кнопка <b>«👁 Открыть фото»</b> открывает модалку с просмотром «До / После».</li>
+                    <li>Кнопка <b>«🔄 Заменить файл»</b> возвращает на Экран 1 для выбора другого изображения.</li>
+                </ul>
+
+                <h4>⚙ Настройки конвертации</h4>
+                <ul>
+                    <li><b>Формат</b> — WebP, JPEG, PNG или BMP.</li>
+                    <li><b>Качество сжатия</b> — от 10% до 100%.</li>
+                    <li>Кнопка <b>«⚙ Доп. настройки»</b> раскрывает ширину/высоту с замком пропорций, поворот на 90°,
+                        отражения по горизонтали и вертикали, а также чёрно-белый фильтр.</li>
+                    <li>Кнопка <b>«✕ Сброс»</b> обнуляет все изменения и возвращает исходные параметры.</li>
+                </ul>
+
+                <h4>💾 Скачивание</h4>
+                <p>Над кнопкой скачивания показан итоговый файл с предполагаемым весом и процентом сжатия. Нажмите <b>«⬇
+                        Скачать готовый файл»</b> — программа сконвертирует изображение через Canvas и сразу сохранит
+                    его на устройство. Все операции выполняются локально, ничего не отправляется в интернет.</p>
+
+                <h4>⌨ Горячие клавиши</h4>
+                <ul>
+                    <li><kbd>Ctrl</kbd> + <kbd>V</kbd> — вставить изображение из буфера.</li>
+                    <li><kbd>Esc</kbd> — закрыть открытую модалку.</li>
+                </ul>
+
+                <h4>📐 Разница форматов</h4>
+                <div class="fmt-table">
+                    <span class="fmt">WebP</span><span class="desc">Современный формат с отличным сжатием и поддержкой
+                        прозрачности. Лучший выбор для веба.</span>
+                    <span class="fmt">JPEG</span><span class="desc">Универсальный формат с потерями, не поддерживает
+                        прозрачность. Малый вес, подходит для фото.</span>
+                    <span class="fmt">PNG</span><span class="desc">Сжатие без потерь и полная прозрачность. Файлы
+                        больше, но без артефактов.</span>
+                    <span class="fmt">BMP</span><span class="desc">Несжатый растровый формат. Огромный вес, но
+                        абсолютная совместимость.</span>
+                </div>
+                <div class="help-tip">
+                    💡 Все изображения обрабатываются прямо в браузере. Ваши файлы не покидают устройство.
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast" id="toast">Готовый файл скачан!</div>
+
+    <script>
+        (function () {
+            "use strict";
+
+            /* ==================== ТЕМЫ ==================== */
+            /* У каждой темы свой контрастный текст и сочные акцентные кнопки. */
+            const THEMES = [
+                {
+                    id: 'white', name: 'Чисто белая', vars: {
+                        bg: '#ffffff', bg2: '#f4f5f9', card: '#ffffff', card2: '#eef0f6',
+                        line: '#d3d8e6', text: '#141827', muted: '#4a5062',
+                        accent: '#5b4bd6', accent2: '#7c6bf0', accentText: '#ffffff',
+                        green: '#1f9d55', orange: '#ff7a1a', orange2: '#e85d00',
+                        dropBg: '#f5f6fb', dropBg2: '#eceef8', dropHover: '#e6e9f7', dropHover2: '#dde1f2'
+                    }
+                },
+                {
+                    id: 'sky', name: 'Небесно-голубая', vars: {
+                        bg: '#eaf4ff', bg2: '#dbeaff', card: '#ffffff', card2: '#e3f0ff',
+                        line: '#b9d4ee', text: '#0d2238', muted: '#3c5a75',
+                        accent: '#1273d4', accent2: '#3d96f0', accentText: '#ffffff',
+                        green: '#1f9d55', orange: '#ff7a1a', orange2: '#e85d00',
+                        dropBg: '#f3f9ff', dropBg2: '#e6f2ff', dropHover: '#dcecff', dropHover2: '#cfe4ff'
+                    }
+                },
+                {
+                    id: 'mint', name: 'Мятная', vars: {
+                        bg: '#e7fbf3', bg2: '#d6f5e8', card: '#ffffff', card2: '#e0f7ed',
+                        line: '#b3ddca', text: '#0a2b20', muted: '#376b58',
+                        accent: '#0a8f6c', accent2: '#25b58e', accentText: '#ffffff',
+                        green: '#0a8f6c', orange: '#ff7a1a', orange2: '#e85d00',
+                        dropBg: '#f2fdf9', dropBg2: '#e5faf2', dropHover: '#d9f6ea', dropHover2: '#cbefdf'
+                    }
+                },
+                {
+                    id: 'peach', name: 'Персиково-оранжевая', vars: {
+                        bg: '#fff3e8', bg2: '#ffe6d1', card: '#ffffff', card2: '#fff0e2',
+                        line: '#f0cfa8', text: '#3a1f0d', muted: '#7a5334',
+                        accent: '#e05a00', accent2: '#ff7a2e', accentText: '#ffffff',
+                        green: '#1f9d55', orange: '#e05a00', orange2: '#b84600',
+                        dropBg: '#fff9f2', dropBg2: '#fff1e3', dropHover: '#ffe8d2', dropHover2: '#ffdcc0'
+                    }
+                },
+                {
+                    id: 'lavender', name: 'Лавандовая', vars: {
+                        bg: '#f3efff', bg2: '#e6dfff', card: '#ffffff', card2: '#efe9ff',
+                        line: '#cfc2f2', text: '#221636', muted: '#5a4b7c',
+                        accent: '#6f4ee0', accent2: '#9a7bff', accentText: '#ffffff',
+                        green: '#1f9d55', orange: '#ff7a1a', orange2: '#e85d00',
+                        dropBg: '#f8f5ff', dropBg2: '#f0eaff', dropHover: '#e8e0ff', dropHover2: '#ded3ff'
+                    }
+                },
+                {
+                    id: 'amoled', name: 'Глубокая чёрная AMOLED', vars: {
+                        bg: '#000000', bg2: '#0a0a0a', card: '#111111', card2: '#1c1c1c',
+                        line: '#333333', text: '#f5f5f5', muted: '#b8b8b8',
+                        accent: '#8f7bff', accent2: '#b3a3ff', accentText: '#0a0a0a',
+                        green: '#2ecc71', orange: '#ff8a3d', orange2: '#ff6a00',
+                        dropBg: '#0d0d0d', dropBg2: '#141414', dropHover: '#1a1a1a', dropHover2: '#202020'
+                    }
+                },
+                {
+                    id: 'graphite', name: 'Тёмно-графитовая', vars: {
+                        bg: '#1a1c20', bg2: '#22252b', card: '#2a2e35', card2: '#343941',
+                        line: '#4a505a', text: '#f0f2f5', muted: '#c2c8d0',
+                        accent: '#7c8cf8', accent2: '#a3b0ff', accentText: '#ffffff',
+                        green: '#2ecc71', orange: '#ff8a3d', orange2: '#ff6a00',
+                        dropBg: '#242830', dropBg2: '#2c313a', dropHover: '#343a45', dropHover2: '#3c4350'
+                    }
+                },
+                {
+                    id: 'midnight', name: 'Полуночно-синяя', vars: {
+                        bg: '#0d1424', bg2: '#121c33', card: '#1a2540', card2: '#22304f',
+                        line: '#35496f', text: '#e8f0ff', muted: '#a8bde0',
+                        accent: '#4f7cff', accent2: '#7aa2ff', accentText: '#ffffff',
+                        green: '#2ecc71', orange: '#ff8a3d', orange2: '#ff6a00',
+                        dropBg: '#16203a', dropBg2: '#1c2947', dropHover: '#253454', dropHover2: '#2c3e63'
+                    }
+                },
+                {
+                    id: 'emerald', name: 'Изумрудно-тёмная', vars: {
+                        bg: '#0b1f19', bg2: '#102b22', card: '#163a2e', card2: '#1d4a3a',
+                        line: '#2f6b54', text: '#e2fff0', muted: '#a0d6bb',
+                        accent: '#00c48c', accent2: '#4de0b0', accentText: '#04150f',
+                        green: '#2ecc71', orange: '#ff8a3d', orange2: '#ff6a00',
+                        dropBg: '#123026', dropBg2: '#173e31', dropHover: '#1d4d3e', dropHover2: '#245b4a'
+                    }
+                },
+                {
+                    id: 'wine', name: 'Винно-бордовая', vars: {
+                        bg: '#1e0a12', bg2: '#2a1019', card: '#3a1622', card2: '#4a1e2d',
+                        line: '#6b3048', text: '#ffe8f0', muted: '#e0a8bd',
+                        accent: '#e84393', accent2: '#ff6fae', accentText: '#ffffff',
+                        green: '#2ecc71', orange: '#ff8a3d', orange2: '#ff6a00',
+                        dropBg: '#33121e', dropBg2: '#3e1726', dropHover: '#4c1d2f', dropHover2: '#5a2439'
+                    }
+                },
+                {
+                    id: 'cyber', name: 'Киберпанк неон', vars: {
+                        bg: '#0a0616', bg2: '#120a26', card: '#1b1038', card2: '#26164d',
+                        line: '#4a2a86', text: '#f5eaff', muted: '#c4a8ee',
+                        accent: '#ff2fb3', accent2: '#00e5ff', accentText: '#ffffff',
+                        green: '#39ff88', orange: '#ff8a3d', orange2: '#ff6a00',
+                        dropBg: '#170d2f', dropBg2: '#1f1240', dropHover: '#2a1855', dropHover2: '#34206a'
+                    }
+                },
+                {
+                    id: 'matrix', name: 'Матрица', vars: {
+                        bg: '#000800', bg2: '#001a00', card: '#0a2a0a', card2: '#103a10',
+                        line: '#256b25', text: '#d4ffd4', muted: '#8fd48f',
+                        accent: '#00ff41', accent2: '#5fff8a', accentText: '#002000',
+                        green: '#00ff41', orange: '#ff8a3d', orange2: '#ff6a00',
+                        dropBg: '#072007', dropBg2: '#0d2d0d', dropHover: '#123a12', dropHover2: '#184718'
+                    }
+                },
+                {
+                    id: 'sunset', name: 'Закатный неон', vars: {
+                        bg: '#1a0e2e', bg2: '#28114a', card: '#38196a', card2: '#4a2188',
+                        line: '#6a3fae', text: '#ffe8f7', muted: '#e0b8e0',
+                        accent: '#ff5c8a', accent2: '#ff8fb3', accentText: '#ffffff',
+                        green: '#2ecc71', orange: '#ff8a3d', orange2: '#ff6a00',
+                        dropBg: '#2e1556', dropBg2: '#3a1b6e', dropHover: '#4a2488', dropHover2: '#5a2da0'
+                    }
+                },
+                {
+                    id: 'sand', name: 'Песочно-золотая', vars: {
+                        bg: '#fdf6e8', bg2: '#f6ecd5', card: '#fffdf7', card2: '#f7efdd',
+                        line: '#e0ccaa', text: '#33280f', muted: '#6e5c34',
+                        accent: '#a87b0a', accent2: '#d4a520', accentText: '#ffffff',
+                        green: '#1f9d55', orange: '#d97600', orange2: '#b35f00',
+                        dropBg: '#fffaee', dropBg2: '#fdf3dd', dropHover: '#f7eccf', dropHover2: '#f0e2bd'
+                    }
+                },
+                {
+                    id: 'coffee', name: 'Кофейно-шоколадная', vars: {
+                        bg: '#1e1610', bg2: '#2a1e15', card: '#3a2a1e', card2: '#4a3627',
+                        line: '#6b4d34', text: '#f5e8d8', muted: '#d4b898',
+                        accent: '#c07b3a', accent2: '#e09a5a', accentText: '#ffffff',
+                        green: '#2ecc71', orange: '#ff8a3d', orange2: '#ff6a00',
+                        dropBg: '#33261a', dropBg2: '#3e2e20', dropHover: '#4a3827', dropHover2: '#57422e'
+                    }
+                }
+            ];
+
+            const THEME_KEY = 'imageStudioTheme';
+
+            function applyTheme(id) {
+                const theme = THEMES.find(t => t.id === id) || THEMES[0];
+                const root = document.documentElement;
+                const v = theme.vars;
+                root.style.setProperty('--bg', v.bg);
+                root.style.setProperty('--bg2', v.bg2);
+                root.style.setProperty('--card', v.card);
+                root.style.setProperty('--card2', v.card2);
+                root.style.setProperty('--line', v.line);
+                root.style.setProperty('--text', v.text);
+                root.style.setProperty('--muted', v.muted);
+                root.style.setProperty('--accent', v.accent);
+                root.style.setProperty('--accent2', v.accent2);
+                root.style.setProperty('--accent-text', v.accentText);
+                root.style.setProperty('--green', v.green);
+                root.style.setProperty('--orange', v.orange);
+                root.style.setProperty('--orange2', v.orange2);
+                root.style.setProperty('--drop-bg', v.dropBg);
+                root.style.setProperty('--drop-bg2', v.dropBg2);
+                root.style.setProperty('--drop-hover', v.dropHover);
+                root.style.setProperty('--drop-hover2', v.dropHover2);
+                localStorage.setItem(THEME_KEY, theme.id);
+                document.querySelectorAll('.theme-card').forEach(c => {
+                    c.classList.toggle('active', c.dataset.theme === theme.id);
+                });
+            }
+
+            function buildThemeGrid() {
+                const grid = document.getElementById('themeGrid');
+                grid.innerHTML = '';
+                THEMES.forEach(t => {
+                    const card = document.createElement('button');
+                    card.className = 'theme-card';
+                    card.dataset.theme = t.id;
+                    card.type = 'button';
+                    card.innerHTML =
+                        '<span class="theme-preview" style="background:' + t.vars.bg + '">' +
+                        '<span class="tp-bar" style="background:' + t.vars.card + ';border-bottom:1px solid ' + t.vars.line + '"></span>' +
+                        '<span class="tp-body" style="display:block;padding:6px">' +
+                        '<span style="display:block;height:6px;width:60%;border-radius:3px;background:' + t.vars.accent + ';margin-bottom:4px"></span>' +
+                        '<span style="display:block;height:6px;width:80%;border-radius:3px;background:' + t.vars.muted + ';opacity:.7"></span>' +
+                        '</span>' +
+                        '</span>' +
+                        '<span class="theme-name">' + t.name + '</span>';
+                    card.addEventListener('click', () => {
+                        applyTheme(t.id);
+                    });
+                    grid.appendChild(card);
+                });
+            }
+
+            /* ==================== DOM ==================== */
+            const screen1 = document.getElementById('screen1');
+            const screen2 = document.getElementById('screen2');
+            const dropzone = document.getElementById('dropzone');
+            const pickBtn = document.getElementById('pickBtn');
+            const fileInput = document.getElementById('fileInput');
+
+            const thumbImg = document.getElementById('thumbImg');
+            const thumbBadge = document.getElementById('thumbBadge');
+            const fileNameEl = document.getElementById('fileName');
+            const fileSubEl = document.getElementById('fileSub');
+            const viewBtn = document.getElementById('viewBtn');
+            const replaceBtn = document.getElementById('replaceBtn');
+
+            const formatSelect = document.getElementById('formatSelect');
+            const qualityRange = document.getElementById('qualityRange');
+            const qualityVal = document.getElementById('qualityVal');
+            const advToggle = document.getElementById('advToggle');
+            const advPanel = document.getElementById('advPanel');
+            const widthInput = document.getElementById('widthInput');
+            const heightInput = document.getElementById('heightInput');
+            const lockRatio = document.getElementById('lockRatio');
+            const flipHBtn = document.getElementById('flipH');
+            const flipVBtn = document.getElementById('flipV');
+            const filterGray = document.getElementById('filterGray');
+            const filterReset = document.getElementById('filterReset');
+            const summaryEl = document.getElementById('summary');
+            const downloadBtn = document.getElementById('downloadBtn');
+
+            const modal = document.getElementById('modal');
+            const modalBefore = document.getElementById('modalBefore');
+            const modalAfter = document.getElementById('modalAfter');
+            const modalClose = document.getElementById('modalClose');
+
+            const themeBtn = document.getElementById('themeBtn');
+            const themeModal = document.getElementById('themeModal');
+            const themeClose = document.getElementById('themeClose');
+
+            const helpBtn = document.getElementById('helpBtn');
+            const helpModal = document.getElementById('helpModal');
+            const helpClose = document.getElementById('helpClose');
+
+            const toast = document.getElementById('toast');
+
+            /* ==================== СОСТОЯНИЕ ==================== */
+            const state = {
+                file: null,
+                img: null,
+                origW: 0,
+                origH: 0,
+                rotation: 0,
+                flipH: false,
+                flipV: false,
+                grayscale: false,
+                estSize: 0
+            };
+
+            /* ==================== УТИЛИТЫ ==================== */
+            function fmtBytes(b) {
+                if (!b && b !== 0) return '—';
+                if (b < 1024) return b + ' Б';
+                if (b < 1024 * 1024) return (b / 1024).toFixed(1) + ' КБ';
+                return (b / 1024 / 1024).toFixed(2) + ' МБ';
+            }
+            function showToast(msg) {
+                toast.textContent = msg;
+                toast.classList.add('show');
+                clearTimeout(showToast._t);
+                showToast._t = setTimeout(() => toast.classList.remove('show'), 2200);
+            }
+            function extFor(fmt) {return fmt === 'jpeg' ? 'jpg' : fmt;}
+            function mimeFor(fmt) {
+                return fmt === 'jpeg' ? 'image/jpeg' :
+                    fmt === 'webp' ? 'image/webp' :
+                        fmt === 'png' ? 'image/png' :
+                            'image/bmp';
+            }
+            function baseName(name) {
+                return (name || 'image').replace(/\.[^.]+$/, '');
+            }
+
+            /* ==================== ЭКРАНЫ ==================== */
+            function showScreen2() {
+                screen1.classList.add('hidden');
+                screen2.classList.remove('hidden');
+                window.scrollTo(0, 0);
+            }
+            function showScreen1() {
+                screen2.classList.add('hidden');
+                screen1.classList.remove('hidden');
+                window.scrollTo(0, 0);
+            }
+
+            /* ==================== ЗАГРУЗКА ФАЙЛА ==================== */
+            function handleFile(file) {
+                if (!file) return;
+                if (!file.type || !file.type.startsWith('image/')) {
+                    showToast('Это не изображение');
+                    return;
+                }
+                const url = URL.createObjectURL(file);
+                const img = new Image();
+                img.onload = function () {
+                    state.file = file;
+                    state.img = img;
+                    state.origW = img.naturalWidth;
+                    state.origH = img.naturalHeight;
+                    state.rotation = 0;
+                    state.flipH = false;
+                    state.flipV = false;
+                    state.grayscale = false;
+
+                    widthInput.value = '';
+                    heightInput.value = '';
+                    formatSelect.value = 'webp';
+                    qualityRange.value = 85;
+                    qualityVal.textContent = '85%';
+
+                    thumbImg.src = url;
+                    thumbBadge.textContent = (file.type.split('/')[1] || 'IMG').toUpperCase().slice(0, 4);
+                    fileNameEl.textContent = file.name;
+                    fileSubEl.textContent = [
+                        (file.type.split('/')[1] || '').toUpperCase(),
+                        state.origW + '×' + state.origH,
+                        fmtBytes(file.size)
+                    ].filter(Boolean).join(' • ');
+
+                    updateSummary();
+                    showScreen2();
+                };
+                img.onerror = function () {
+                    showToast('Не удалось прочитать изображение');
+                };
+                img.src = url;
+            }
+
+            /* ==================== ПАРАМЕТРЫ ==================== */
+            function getFormat() {return formatSelect.value;}
+            function getQuality() {return parseInt(qualityRange.value, 10) / 100;}
+
+            function targetDims() {
+                let w = state.origW, h = state.origH;
+                if (state.rotation === 90 || state.rotation === 270) {w = state.origH; h = state.origW;}
+                const tw = parseInt(widthInput.value, 10);
+                const th = parseInt(heightInput.value, 10);
+                if (tw > 0 && th > 0) {
+                    w = tw; h = th;
+                } else if (tw > 0) {
+                    const r = (lockRatio.checked && w) ? (tw / w) : 1;
+                    w = tw; h = Math.max(1, Math.round(h * (lockRatio.checked ? r : 1)));
+                } else if (th > 0) {
+                    const r = (lockRatio.checked && h) ? (th / h) : 1;
+                    h = th; w = Math.max(1, Math.round(w * (lockRatio.checked ? r : 1)));
+                }
+                return {w: Math.max(1, Math.round(w)), h: Math.max(1, Math.round(h))};
+            }
+
+            /* ==================== CANVAS ==================== */
+            function renderCanvas(maxW, maxH) {
+                const dims = targetDims();
+                const cw = maxW ? Math.min(maxW, dims.w) : dims.w;
+                const ch = maxH ? Math.min(maxH, dims.h) : dims.h;
+                const canvas = document.createElement('canvas');
+                canvas.width = Math.max(1, Math.round(cw));
+                canvas.height = Math.max(1, Math.round(ch));
+                const ctx = canvas.getContext('2d');
+                if (!ctx) return null;
+
+                const fmt = getFormat();
+                if (fmt === 'jpeg' || fmt === 'bmp') {
+                    ctx.fillStyle = '#ffffff';
+                    ctx.fillRect(0, 0, canvas.width, canvas.height);
+                }
+
+                ctx.save();
+                ctx.translate(canvas.width / 2, canvas.height / 2);
+                ctx.rotate(state.rotation * Math.PI / 180);
+                const sx = state.flipH ? -1 : 1;
+                const sy = state.flipV ? -1 : 1;
+                ctx.scale(sx, sy);
+
+                const rotated = (state.rotation === 90 || state.rotation === 270);
+                let drawW, drawH;
+                if (rotated) {
+                    drawH = canvas.width;
+                    drawW = canvas.height;
+                } else {
+                    drawW = canvas.width;
+                    drawH = canvas.height;
+                }
+                ctx.drawImage(state.img, -drawW / 2, -drawH / 2, drawW, drawH);
+                ctx.restore();
+
+                if (state.grayscale) {
+                    const data = ctx.getImageData(0, 0, canvas.width, canvas.height);
+                    const d = data.data;
+                    for (let i = 0; i < d.length; i += 4) {
+                        const g = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+                        d[i] = d[i + 1] = d[i + 2] = g;
+                    }
+                    ctx.putImageData(data, 0, 0);
+                }
+                return canvas;
+            }
+
+            function canvasToBlob(canvas, mime, q) {
+                return new Promise((resolve) => canvas.toBlob(resolve, mime, q));
+            }
+
+            /* ==================== ОЦЕНКА РАЗМЕРА ==================== */
+            let estTimer = null;
+            function updateSummary() {
+                if (!state.img) return;
+                const fmt = getFormat();
+                const mime = mimeFor(fmt);
+                const q = getQuality();
+                const canvas = renderCanvas(1600, 1600);
+                if (!canvas) {summaryEl.textContent = 'Итоговый файл: —'; return;}
+                canvasToBlob(canvas, mime, q).then(blob => {
+                    state.estSize = blob ? blob.size : 0;
+                    const ext = extFor(fmt);
+                    const name = baseName(state.file.name) + '.' + ext;
+                    const orig = state.file.size || 0;
+                    let pct = '';
+                    if (orig && state.estSize) {
+                        const save = Math.max(0, Math.round((1 - state.estSize / orig) * 100));
+                        if (save > 0) pct = ' <span class="ok">(сжато на ' + save + '%)</span>';
+                    }
+                    summaryEl.innerHTML = 'Итоговый файл: <b>' + name + '</b> • Новый вес: ~' +
+                        fmtBytes(state.estSize) + pct;
+                });
+            }
+            function scheduleUpdate() {
+                clearTimeout(estTimer);
+                estTimer = setTimeout(updateSummary, 220);
+            }
+
+            /* ==================== МОДАЛКА ПРОСМОТРА ==================== */
+            function openModal() {
+                if (!state.img) return;
+                modalBefore.src = thumbImg.src;
+                modalAfter.src = '';
+                const canvas = renderCanvas(1400, 1400);
+                if (canvas) {
+                    canvasToBlob(canvas, 'image/png', 1).then(blob => {
+                        if (blob) modalAfter.src = URL.createObjectURL(blob);
+                    });
+                }
+                modal.classList.remove('hidden');
+            }
+            function closeModal() {modal.classList.add('hidden');}
+
+            /* ==================== СКАЧИВАНИЕ ==================== */
+            async function download() {
+                if (!state.img) return;
+                downloadBtn.disabled = true;
+                try {
+                    const fmt = getFormat();
+                    const mime = mimeFor(fmt);
+                    const q = getQuality();
+                    const canvas = renderCanvas();
+                    if (!canvas) {
+                        showToast('Не удалось обработать изображение');
+                        return;
+                    }
+                    const blob = await canvasToBlob(canvas, mime, q);
+                    if (!blob) {
+                        showToast('Не удалось создать файл');
+                        return;
+                    }
+                    const ext = extFor(fmt);
+                    const name = baseName(state.file.name) + '.' + ext;
+                    const a = document.createElement('a');
+                    a.href = URL.createObjectURL(blob);
+                    a.download = name;
+                    document.body.appendChild(a);
+                    a.click();
+                    a.remove();
+                    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+                    showToast('Готовый файл скачан!');
+                    state.estSize = blob.size;
+                    updateSummary();
+                } catch (e) {
+                    showToast('Ошибка при сохранении');
+                } finally {
+                    downloadBtn.disabled = false;
+                }
+            }
+
+            /* ==================== СЛУШАТЕЛИ ==================== */
+            dropzone.addEventListener('click', () => fileInput.click());
+            pickBtn.addEventListener('click', () => fileInput.click());
+            fileInput.addEventListener('change', e => {
+                const f = e.target.files && e.target.files[0];
+                if (f) handleFile(f);
+                fileInput.value = '';
+            });
+            ['dragenter', 'dragover'].forEach(ev => {
+                dropzone.addEventListener(ev, e => {e.preventDefault(); dropzone.classList.add('drag');});
+            });
+            ['dragleave', 'drop'].forEach(ev => {
+                dropzone.addEventListener(ev, e => {e.preventDefault(); dropzone.classList.remove('drag');});
+            });
+            dropzone.addEventListener('drop', e => {
+                const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+                if (f) handleFile(f);
+            });
+
+            window.addEventListener('paste', e => {
+                if (!screen1.classList.contains('hidden')) return;
+                if (!e.clipboardData) return;
+                const items = e.clipboardData.items;
+                for (let i = 0; i < items.length; i++) {
+                    if (items[i].type && items[i].type.indexOf('image') === 0) {
+                        const f = items[i].getAsFile();
+                        if (f) {handleFile(f); e.preventDefault(); return;}
+                    }
+                }
+            });
+
+            viewBtn.addEventListener('click', openModal);
+            replaceBtn.addEventListener('click', () => {
+                state.file = null; state.img = null;
+                thumbImg.src = ''; fileNameEl.textContent = '—'; fileSubEl.textContent = '—';
+                modalBefore.src = ''; modalAfter.src = '';
+                showScreen1();
+            });
+
+            formatSelect.addEventListener('change', scheduleUpdate);
+            qualityRange.addEventListener('input', () => {
+                qualityVal.textContent = qualityRange.value + '%';
+                scheduleUpdate();
+            });
+            advToggle.addEventListener('click', () => {
+                advPanel.classList.toggle('open');
+            });
+            widthInput.addEventListener('input', () => {
+                if (lockRatio.checked && state.origW && state.origH && widthInput.value) {
+                    const tw = parseInt(widthInput.value, 10);
+                    if (tw > 0) {
+                        const rotated = (state.rotation === 90 || state.rotation === 270);
+                        const baseH = rotated ? state.origW : state.origH;
+                        const baseW = rotated ? state.origH : state.origW;
+                        heightInput.value = Math.max(1, Math.round(tw * baseH / baseW));
+                    }
+                }
+                scheduleUpdate();
+            });
+            heightInput.addEventListener('input', () => {
+                if (lockRatio.checked && state.origW && state.origH && heightInput.value) {
+                    const th = parseInt(heightInput.value, 10);
+                    if (th > 0) {
+                        const rotated = (state.rotation === 90 || state.rotation === 270);
+                        const baseW = rotated ? state.origH : state.origW;
+                        const baseH = rotated ? state.origW : state.origH;
+                        widthInput.value = Math.max(1, Math.round(th * baseW / baseH));
+                    }
+                }
+                scheduleUpdate();
+            });
+            lockRatio.addEventListener('change', scheduleUpdate);
+
+            [flipHBtn, flipVBtn, filterGray, filterReset].forEach(b => {
+                b.addEventListener('click', () => {
+                    if (b === flipHBtn) state.flipH = !state.flipH;
+                    if (b === flipVBtn) state.flipV = !state.flipV;
+                    if (b === filterGray) state.grayscale = !state.grayscale;
+                    if (b === filterReset) {
+                        state.rotation = 0; state.flipH = false; state.flipV = false;
+                        state.grayscale = false;
+                        widthInput.value = ''; heightInput.value = '';
+                        lockRatio.checked = true;
+                        formatSelect.value = 'webp';
+                        qualityRange.value = 85; qualityVal.textContent = '85%';
+                    }
+                    scheduleUpdate();
+                });
+            });
+            document.querySelectorAll('[data-rot]').forEach(b => {
+                b.addEventListener('click', () => {
+                    const deg = parseInt(b.getAttribute('data-rot'), 10);
+                    state.rotation = ((state.rotation + deg) % 360 + 360) % 360;
+                    scheduleUpdate();
+                });
+            });
+
+            downloadBtn.addEventListener('click', download);
+            modalClose.addEventListener('click', closeModal);
+            modal.addEventListener('click', e => {if (e.target === modal) closeModal();});
+
+            themeBtn.addEventListener('click', () => themeModal.classList.remove('hidden'));
+            themeClose.addEventListener('click', () => themeModal.classList.add('hidden'));
+            themeModal.addEventListener('click', e => {if (e.target === themeModal) themeModal.classList.add('hidden');});
+
+            helpBtn.addEventListener('click', () => helpModal.classList.remove('hidden'));
+            helpClose.addEventListener('click', () => helpModal.classList.add('hidden'));
+            helpModal.addEventListener('click', e => {if (e.target === helpModal) helpModal.classList.add('hidden');});
+
+            window.addEventListener('keydown', e => {
+                if (e.key === 'Escape') {
+                    closeModal();
+                    themeModal.classList.add('hidden');
+                    helpModal.classList.add('hidden');
+                }
+            });
+
+            /* ==================== ИНИЦИАЛИЗАЦИЯ ==================== */
+            buildThemeGrid();
+            const savedTheme = localStorage.getItem(THEME_KEY);
+            applyTheme(savedTheme || 'amoled');
+            showScreen1();
+        })();
+    </script>
+</body>
+
+</html>
